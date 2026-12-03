@@ -54,21 +54,28 @@ def pi_throttled():
 
 
 # kernel messages about USB devices, keyed by what they mean
-_PATTERNS = [
-    ('disconnect', re.compile(r'usb (\d+-[\d.]+): USB disconnect')),
-    ('connect', re.compile(r'usb (\d+-[\d.]+): new (\S+)(?: \S+)? USB device')),
-    ('enum_error', re.compile(r'usb (\d+-[\d.]+): (device descriptor read|device not accepting'
-                              r' address|unable to enumerate|Device not responding|'
-                              r'can\'t set config)')),
-    ('cable', re.compile(r'usb (\d+-[\d.]+): .*Maybe the USB cable is bad')),
-    ('enum_error', re.compile(r'usb (\d+-port\d+): (?:unable to enumerate|cannot enable|'
-                              r'attempt power cycle)')),
-    ('overcurrent', re.compile(r'(usb\d+-port\d+|\d+-[\d.]+-port\d+): over-current')),
-    ('bandwidth', re.compile(r'(Not enough bandwidth|No bandwidth|bandwidth for new device)')),
-    ('uvc', re.compile(r'uvcvideo (\d+-[\d.]+):\S*: (.*(?:[Ff]ailed|error|non-zero).*)')),
-    ('undervoltage', re.compile(r'([Uu]nder-?voltage detected|[Uu]ndervoltage)')),
-    ('reset', re.compile(r'usb (\d+-[\d.]+): reset (\S+) USB device')),
+_DEVICE = [
+    ('disconnect', re.compile(r'USB disconnect')),
+    ('connect', re.compile(r'new (\S+)(?: \S+)? USB device')),
+    ('cable', re.compile(r'[Mm]aybe the USB cable is bad')),
+    ('enum_error', re.compile(r'device descriptor read|device not accepting address|'
+                              r'unable to enumerate|[Dd]evice not responding|can\'t set config|'
+                              r'error -71|error -110')),
+    ('reset', re.compile(r'reset (\S+) USB device')),
 ]
+_PORT = [
+    ('overcurrent', re.compile(r'over-current')),
+    ('cable', re.compile(r'[Mm]aybe the USB cable is bad|disabled by hub \(EMI\?\)')),
+    ('enum_error', re.compile(r'unable to enumerate|[Cc]annot enable|attempt power cycle|'
+                              r'cannot reset|cannot disable')),
+]
+_DEV_RX = re.compile(r'\busb (\d+-[\d.]+): (.*)')
+_PORT_RX = re.compile(r'\busb (?:usb(\d+)|(\d+-[\d.]+))-port(\d+): (.*)')
+_GLOBAL = [
+    ('bandwidth', re.compile(r'Not enough bandwidth|No bandwidth|bandwidth for new device')),
+    ('undervoltage', re.compile(r'[Uu]nder-?voltage detected|[Uu]ndervoltage')),
+]
+_UVC = re.compile(r'uvcvideo (\d+-[\d.]+):\S*: (.*(?:[Ff]ailed|error|non-zero).*)')
 
 
 def kernel_log():
@@ -90,21 +97,50 @@ def kernel_log():
 
 
 def usb_events(lines):
-    """{'by_path': {path: {kind: count}}, 'global': {kind: count}, 'samples': {kind: line}}."""
-    by_path, glob_, samples = {}, {}, {}
-    for line in lines:
-        for kind, rx in _PATTERNS:
-            m = rx.search(line)
-            if not m:
-                continue
-            key = m.group(1) if m.groups() and re.match(r'^\d+-[\d.]+$', m.group(1)) else None
-            if key:
-                by_path.setdefault(key, {}).setdefault(kind, 0)
-                by_path[key][kind] += 1
-            glob_[kind] = glob_.get(kind, 0) + 1
-            samples.setdefault(kind, line.strip()[-200:])
-            break
-    return {'by_path': by_path, 'global': glob_, 'samples': samples}
+    """
+    {'by_path': {path: {kind: count}}, 'global': {kind: count}, 'samples': {kind: line},
+     'path_samples': {path: line}}. Port messages are filed under the device path that
+    port would give (usb1-port2 -> 1-2, 1-1-port3 -> 1-1.3).
+    """
+    by_path, glob_, samples, path_samples = {}, {}, {}, {}
+
+    def hit(kind, path, line):
+        glob_[kind] = glob_.get(kind, 0) + 1
+        samples.setdefault(kind, line)
+        if path:
+            by_path.setdefault(path, {}).setdefault(kind, 0)
+            by_path[path][kind] += 1
+            if kind not in ('connect', 'disconnect', 'reset'):
+                path_samples.setdefault(path, line)
+
+    for raw in lines:
+        line = raw.strip()[-200:]
+        m = _PORT_RX.search(raw)
+        if m:
+            path = '%s-%s' % (m.group(1), m.group(3)) if m.group(1) else \
+                '%s.%s' % (m.group(2), m.group(3))
+            for kind, rx in _PORT:
+                if rx.search(m.group(4)):
+                    hit(kind, path, line)
+                    break
+            continue
+        m = _DEV_RX.search(raw)
+        if m:
+            for kind, rx in _DEVICE:
+                if rx.search(m.group(2)):
+                    hit(kind, m.group(1), line)
+                    break
+            continue
+        m = _UVC.search(raw)
+        if m:
+            hit('uvc', m.group(1), line)
+            continue
+        for kind, rx in _GLOBAL:
+            if rx.search(raw):
+                hit(kind, None, line)
+                break
+    return {'by_path': by_path, 'global': glob_, 'samples': samples,
+            'path_samples': path_samples}
 
 
 def open_by(nodes):

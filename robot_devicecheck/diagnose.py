@@ -127,8 +127,14 @@ def diagnose(devs, ctx):
         errs = kinds.get('enum_error', 0) + kinds.get('cable', 0)
         resets = kinds.get('reset', 0)
         uvc = kinds.get('uvc', 0)
+        sample = (ev.get('path_samples') or {}).get(path, '')
         if d is None:
-            if drops >= 1 and kinds.get('connect', 0) >= 1:
+            if errs:
+                add(_f(WARN, 'A device on USB port %s failed to connect (%d error%s)' % (
+                    path, errs, '' if errs == 1 else 's'), sample,
+                    'Usually the cable or the connector: replace the cable, avoid long '
+                    'extensions and unpowered hubs.'))
+            elif drops >= 1 and kinds.get('connect', 0) >= 1:
                 add(_f(WARN, 'A device on USB port %s disconnected %d time%s and is gone now' % (
                     path, drops, '' if drops == 1 else 's'), '', ''))
             continue
@@ -143,14 +149,12 @@ def diagnose(devs, ctx):
                    'Check the cable and connector; watch it live with: robot-devicecheck '
                    'watch'))
         if errs:
-            add(_f(WARN, 'USB errors on %s (%d)' % (d['label'], errs),
-                   ev['samples'].get('cable') or ev['samples'].get('enum_error', ''),
+            add(_f(WARN, 'USB errors on %s (%d)' % (d['label'], errs), sample,
                    'Usually the cable: replace it, avoid long extensions and unpowered hubs.'))
         if resets >= 3:
             add(_f(INFO, '%s was reset %d times' % (d['label'], resets), '', ''))
         if uvc >= 3:
-            add(_f(WARN, 'Camera errors on %s (%d)' % (d['label'], uvc),
-                   ev['samples'].get('uvc', ''), ''))
+            add(_f(WARN, 'Camera errors on %s (%d)' % (d['label'], uvc), sample, ''))
 
     # --- access ----------------------------------------------------------------------
     access = ctx.get('access') or {}

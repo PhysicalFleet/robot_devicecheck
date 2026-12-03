@@ -115,7 +115,7 @@ def test_kernel_log_events(tmp_path):
     assert 'Under-voltage since boot' in titles(f, 'problem')
     assert 'A USB port reported over-current' in titles(f, 'problem')
     assert 'HD USB Camera disconnected 2 times since boot' in t
-    assert 'A device on USB port 1-2 disconnected 1 time and is gone now' in t
+    assert 'A device on USB port 1-2 failed to connect (1 error)' in t
 
 
 def test_pi_throttled_flags(tmp_path):
@@ -172,3 +172,21 @@ def test_cli_runs_on_this_machine():
                          cwd=ROOT, capture_output=True, text=True, timeout=60)
     assert out.returncode == 0, out.stderr
     assert 'devices' in json.loads(out.stdout)
+
+
+def test_port_level_cable_errors(tmp_path):
+    lines = [
+        '[  5.0] usb 1-1-port3: Cannot enable. Maybe the USB cable is bad?',
+        '[  6.0] usb 1-1-port3: attempt power cycle',
+        '[  7.0] usb usb3-port2: unable to enumerate USB device',
+        '[  8.0] usb 2-1: device descriptor read/64, error -71',
+    ]
+    ev = system.usb_events(lines)
+    assert ev['by_path']['1-1.3'] == {'cable': 1, 'enum_error': 1}
+    assert ev['by_path']['3-2'] == {'enum_error': 1}
+    _, f, _ = run(robot(tmp_path), events=ev)
+    t = titles(f, 'warning')
+    assert 'A device on USB port 1-1.3 failed to connect (2 errors)' in t
+    assert 'A device on USB port 3-2 failed to connect (1 error)' in t
+    (rs,) = [x for x in f if x['title'].startswith('USB errors on Intel RealSense')]
+    assert 'error -71' in rs['detail']
