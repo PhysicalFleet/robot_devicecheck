@@ -78,8 +78,8 @@ sudo udevadm control --reload && sudo udevadm trigger
 ```
 
 ```text
-# CH343 USB serial (Feetech / Waveshare servo board)  (now /dev/ttyACM0, matched by serial number 5CE5121400)
-SUBSYSTEM=="tty", ATTRS{idVendor}=="1a86", ATTRS{idProduct}=="55d3", ATTRS{serial}=="5CE5121400", SYMLINK+="robot/servo_bus", MODE="0660", GROUP="dialout"
+# CH343 USB serial (Feetech / Waveshare servo board)  (now /dev/ttyACM0, matched by serial number 58FA083324)
+SUBSYSTEM=="tty", ATTRS{idVendor}=="1a86", ATTRS{idProduct}=="55d3", ATTRS{serial}=="58FA083324", SYMLINK+="robot/servo_bus", MODE="0660", GROUP="dialout"
 
 # HD USB Camera  (now /dev/video0, matched by USB port 3-1 (no unique serial number: the name follows the port))
 SUBSYSTEM=="video4linux", ATTRS{idVendor}=="32e4", ATTRS{idProduct}=="9230", KERNELS=="3-1", ATTR{index}=="0", SYMLINK+="robot/camera_hd", MODE="0660", GROUP="video"

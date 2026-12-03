@@ -86,7 +86,7 @@ def test_udev_rules_by_serial(tmp_path):
     devs, _, _ = run(robot(tmp_path))
     text, made = udev.rules([d for d in devs if d['kind'] != 'hub'], hostname='robot')
     assert ('SUBSYSTEM=="tty", ATTRS{idVendor}=="1a86", ATTRS{idProduct}=="55d3", '
-            'ATTRS{serial}=="5CE5121400", SYMLINK+="robot/servo_bus", MODE="0660", '
+            'ATTRS{serial}=="58FA083324", SYMLINK+="robot/servo_bus", MODE="0660", '
             'GROUP="dialout"') in text
     assert 'SUBSYSTEM=="video4linux"' in text and 'SYMLINK+="robot/camera_hd"' in text or \
         any(m[0].startswith('/dev/robot/camera_') for m in made)

@@ -79,7 +79,7 @@ class FakeSys:
         return self
 
 
-def servo_board(fs, port='1-1', serial='5CE5121400'):
+def servo_board(fs, port='1-1', serial='58FA083324'):
     return fs.add(port, '1a86', '55d3', speed='12', version='1.10', product='USB Single Serial',
                   serial=serial, cls='02',
                   ifaces=[('02', 'cdc_acm', ['tty/ttyACM0']), ('0a', 'cdc_acm', [])])
