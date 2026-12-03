@@ -15,10 +15,7 @@ jobs:
       fail-fast: false
       matrix:
         os: [ubuntu-latest, macos-latest]
-        python: ['3.8', '3.12', '3.13']
-        exclude:
-          - os: macos-latest
-            python: '3.8'
+        python: ['3.12', '3.13']
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -37,3 +34,13 @@ jobs:
       - run: python3 -m robot_devicecheck -v
       - run: sudo python3 -m robot_devicecheck --json > out.json && python3 -c "import json; d=json.load(open('out.json')); print(len(d['devices']), 'devices,', len(d['findings']), 'findings')"
       - run: python3 -m robot_devicecheck udev
+
+  python38:
+    name: Python 3.8 (oldest supported)
+    runs-on: ubuntu-latest
+    container: python:3.8-slim
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install pytest
+      - run: python -m pytest -q
