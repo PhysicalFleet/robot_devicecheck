@@ -1,0 +1,35 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "robot-devicecheck"
+version = "0.1.0"
+description = "Check the USB devices of a robot: link speed, disconnects, cable and power problems, permissions, and stable /dev names (udev rules)."
+readme = "README.md"
+license = {text = "Apache-2.0"}
+requires-python = ">=3.8"
+authors = [{name = "PhysicalFleet", email = "opensource@physicalfleet.io"}]
+keywords = ["usb", "udev", "robotics", "ros2", "realsense", "raspberry-pi", "lerobot", "camera"]
+classifiers = [
+  "Programming Language :: Python :: 3",
+  "License :: OSI Approved :: Apache Software License",
+  "Operating System :: POSIX :: Linux",
+  "Operating System :: MacOS",
+  "Topic :: System :: Hardware :: Universal Serial Bus (USB)",
+  "Topic :: Scientific/Engineering",
+]
+
+[project.urls]
+Homepage = "https://github.com/PhysicalFleet/robot_devicecheck"
+Issues = "https://github.com/PhysicalFleet/robot_devicecheck/issues"
+
+[project.scripts]
+robot-devicecheck = "robot_devicecheck.cli:main"
+
+[tool.setuptools]
+packages = ["robot_devicecheck"]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
